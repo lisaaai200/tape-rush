@@ -117,8 +117,8 @@ export function stage(s: {
 }
 
 export const STAGE_HINT: Record<Stage, string> = {
-  "no-wallet": "Install Phantom and switch it to Devnet to play.",
-  connect: "Connect Phantom (devnet) to play. Points only, no real money.",
+  "no-wallet": "Install Phantom (Devnet) or use the devnet test wallet to play.",
+  connect: "Connect Phantom (devnet) or use the devnet test wallet. Points only, no real money.",
   setup: "Create your player on Solana devnet (wallet pays a tiny devnet fee once).",
   delegate: "Move your player into the MagicBlock Ephemeral Rollup to play gasless rounds.",
   authorize: "Link this browser's session key so moves don't need a wallet popup (one signature, free on the ER).",

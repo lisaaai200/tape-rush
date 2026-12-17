@@ -1,6 +1,6 @@
 import { Buffer } from "buffer";
 import * as anchor from "@coral-xyz/anchor";
-import { Connection, Keypair, PublicKey, Transaction } from "@solana/web3.js";
+import { Connection, Keypair, PublicKey, Transaction, VersionedTransaction } from "@solana/web3.js";
 import idlJson from "./idl.json";
 
 export const idl = idlJson as anchor.Idl & { address: string };
@@ -31,6 +31,25 @@ export function sessionKey(): Keypair {
   return kp;
 }
 
+/** Devnet-only test wallet kept in this browser (no extension needed). Never use it for real funds. */
+/** Minimal wallet around a Keypair (legacy + versioned txs), usable in the browser build. */
+export function keypairWallet(kp: Keypair) {
+  const sign = <T extends Transaction | VersionedTransaction>(t: T): T => {
+    if (t instanceof VersionedTransaction) t.sign([kp]); else (t as Transaction).partialSign(kp);
+    return t;
+  };
+  return { publicKey: kp.publicKey, payer: kp, signTransaction: async <T extends Transaction | VersionedTransaction>(t: T) => sign(t),
+    signAllTransactions: async <T extends Transaction | VersionedTransaction>(ts: T[]) => ts.map(sign) };
+}
+
+export function burnerWallet(): PhantomLike & { isBurner: true } {
+  const k = "tapeRushBurner:devnet";
+  const s = localStorage.getItem(k);
+  const kp = s ? Keypair.fromSecretKey(Uint8Array.from(JSON.parse(s))) : Keypair.generate();
+  if (!s) localStorage.setItem(k, JSON.stringify(Array.from(kp.secretKey)));
+  return { isBurner: true, ...(keypairWallet(kp) as unknown as PhantomLike) };
+}
+
 export type PhantomLike = { publicKey: PublicKey; signTransaction<T extends Transaction>(t: T): Promise<T>; signAllTransactions<T extends Transaction>(t: T[]): Promise<T[]> };
 export function getPhantom(): any { return (window as any).phantom?.solana ?? (window as any).solana; }
 
@@ -39,7 +58,8 @@ export function programs(wallet: PhantomLike) {
   const base = new anchor.Program(idl, new anchor.AnchorProvider(baseConn, w, { commitment: "confirmed" }));
   const er = new anchor.Program(idl, new anchor.AnchorProvider(erConn, w, { commitment: "confirmed", skipPreflight: true }));
   const sess = sessionKey();
-  const sessWallet = new anchor.Wallet(sess);
+  // anchor.Wallet (NodeWallet) is not in anchor's browser bundle, so wrap the keypair by hand.
+  const sessWallet = keypairWallet(sess) as unknown as anchor.Wallet;
   const erSession = new anchor.Program(idl, new anchor.AnchorProvider(erConn, sessWallet, { commitment: "confirmed", skipPreflight: true }));
   return { base, er, erSession, sess };
 }

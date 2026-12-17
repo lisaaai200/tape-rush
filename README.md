@@ -55,8 +55,11 @@ Flat = push. A round settled more than 15 s after expiry counts as a miss, so wa
   cost no fees, so it signs and fee-pays `open_pack` (VRF request), `start_round` and `settle_round` (incl. the
   commit to Solana) on its own (verified on devnet, see `docs/SESSION_KEY_TEST.md`). If the stored key is not the
   one linked to the player, the app asks for one `set_session` signature, and falls back to wallet-signed moves.
-- **Frontend** (`app/`, Vite + React): Phantom on devnet, live price tickers streamed over the ER websocket,
-  pack opening, round clock with auto-settle, live leaderboard.
+- **Frontend** (`app/`, Vite + React): Phantom on devnet, or a built-in **devnet test wallet** (a throwaway key kept
+  in the browser, so you can try it without an extension; send it ~0.02 devnet SOL once, since the public devnet
+  airdrop is closed), live price tickers streamed over the ER websocket, pack opening, round clock with auto-settle,
+  live leaderboard. Tested end to end in a desktop browser on devnet: setup 8.2 s (2 base-layer txs), VRF pack
+  1.6 s, `start_round` 0.8 s, auto-settle + commit 0.9 s, no wallet popups after setup.
 
 ## Run it
 

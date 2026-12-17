@@ -47,3 +47,6 @@ button.up{background:#06d6a0}button.down{background:#ef476f;color:#fff}
 .pack{font-size:18px;padding:12px 22px}.board{margin-top:24px}.board li.me{color:#ffd166}.o1{color:#06d6a0}.o2,.o4{color:#ef476f}
 footer{margin-top:20px;color:#666;font-size:12px}a{color:#9ad}
 @media (prefers-reduced-motion:reduce){.card3d .inner.reveal,.card3d .inner.drawing,.result{animation:none}}
+
+.connect{display:flex;gap:8px;margin-left:auto}
+button.ghost{background:transparent;border:1px solid currentColor;opacity:.85}

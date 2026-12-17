@@ -1,7 +1,7 @@
 import { Buffer } from "buffer";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PublicKey } from "@solana/web3.js";
-import { ASSETS, RARITY, FEEDS, VALIDATOR, EPHEMERAL_QUEUE, DELEGATION_PROGRAM, PROGRAM_ID, baseConn, erConn, playerPda, boardPda, programs, getPhantom, decodePrice, fmt, PRICE_EXPONENT } from "./chain";
+import { ASSETS, RARITY, FEEDS, VALIDATOR, EPHEMERAL_QUEUE, DELEGATION_PROGRAM, PROGRAM_ID, baseConn, erConn, playerPda, boardPda, programs, getPhantom, burnerWallet, decodePrice, fmt, PRICE_EXPONENT } from "./chain";
 import { Tick, pushTick, roundWindow, sparkPoints, refY, liveOutcome, winPoints, missPoints, pctChange, shortKey, formatClock, humanError, stage, STAGE_HINT } from "./logic";
 
 type Progs = ReturnType<typeof programs>;
@@ -68,9 +68,31 @@ export default function App() {
     const ph = getPhantom();
     if (!ph) { setError("Phantom not found. Install it and switch to Devnet."); return; }
     try { await ph.connect(); } catch (e) { setError(humanError(e)); return; }
-    setWallet(ph); setProgs(programs(ph)); setError("");
+    try { setProgs(programs(ph)); } catch (e) { setError("Could not start the game client: " + humanError(e)); return; }
+    setWallet(ph); setError("");
     setStatus("Connected " + shortKey(ph.publicKey.toBase58()));
   }
+
+  // Devnet test wallet: lets anyone try the game without installing Phantom.
+  function connectBurner() {
+    const w = burnerWallet();
+    try { setProgs(programs(w)); } catch (e) { setError("Could not start the game client: " + humanError(e)); return; }
+    setWallet(w); setError("");
+    setStatus("Using devnet test wallet " + shortKey(w.publicKey.toBase58()));
+  }
+  const [balance, setBalance] = useState<number | null>(null);
+  useEffect(() => {
+    if (!wallet) return;
+    const f = () => baseConn.getBalance(wallet.publicKey).then((b) => setBalance(b / 1e9)).catch(() => {});
+    f(); const t = setInterval(f, 5000); return () => clearInterval(t);
+  }, [wallet]);
+  const airdrop = () => run("Requesting 0.1 devnet SOL", async () => {
+    try {
+      const sig = await baseConn.requestAirdrop(wallet.publicKey, 100_000_000);
+      await baseConn.confirmTransaction(sig, "confirmed");
+      return "airdrop confirmed";
+    } catch { throw new Error("The public devnet airdrop is closed or rate-limited. Send ~0.02 devnet SOL to " + wallet.publicKey.toBase58() + " (e.g. from faucet.solana.com) and try again."); }
+  });
 
   async function run(label: string, fn: () => Promise<unknown>) {
     setBusy(label); setError(""); setStatus(label + "…");
@@ -83,7 +105,7 @@ export default function App() {
   }
 
   async function setup() {
-    if (!progs) return;
+    if (!progs) throw new Error("game client not ready, reconnect the wallet");
     const me = wallet.publicKey as PublicKey;
     const pda = playerPda(me);
     if (!(await baseConn.getAccountInfo(pda))) await progs.base.methods.initPlayer(progs.sess.publicKey).accounts({ authority: me } as any).rpc();
@@ -141,7 +163,7 @@ export default function App() {
     <div className="wrap">
       <header><h1>TAPE RUSH</h1><span className="tag">devnet · points only · MagicBlock ER + VRF</span>
         {wallet ? <span className="addr" title={wallet.publicKey.toBase58()}>{shortKey(wallet.publicKey.toBase58())}{player && <i className={"dot " + (sessionOk ? "ok" : "warn")} title={sessionOk ? "session key linked: no popups" : "session key not linked"} />}</span>
-          : <button onClick={connect}>Connect Phantom</button>}
+          : <span className="connect"><button onClick={connect}>Connect Phantom</button><button className="ghost" onClick={connectBurner}>Use devnet test wallet</button></span>}
       </header>
       <section className="tickers">{ASSETS.map((a, i) => <Ticker key={a} name={a} series={prices[i]} active={round?.active && round.asset === i} />)}</section>
 
@@ -149,6 +171,9 @@ export default function App() {
       {error && <div className="error" role="alert"><span>{error}</span><button className="x" onClick={() => setError("")}>×</button></div>}
       {(busy || status) && <p className="status">{busy ? <span className="spin" /> : null}{status}</p>}
 
+      {st === "setup" && wallet?.isBurner && balance !== null && balance < 0.02 && <div className="authorize">
+        <button disabled={!!busy} onClick={airdrop}>Get devnet SOL (test wallet: {balance.toFixed(3)} SOL)</button>
+        <small>Setup needs ~0.01 devnet SOL once. After that every move is free on the ER.</small></div>}
       {st === "setup" && <button disabled={!!busy} onClick={() => run("Setting up player", setup)}>Set up player (2 devnet txs)</button>}
       {st === "delegate" && <button disabled={!!busy} onClick={() => run("Entering the Ephemeral Rollup", setup)}>Enter the Ephemeral Rollup</button>}
 
@@ -230,6 +255,7 @@ function ResultBanner({ r, onClose }: { r: Result; onClose: () => void }) {
   return (
     <div key={r.key} className={"result o" + r.outcome} onClick={onClose}>
       <b>{OUTCOME[r.outcome]}</b> {r.delta > 0 ? "+" : r.delta < 0 ? "−" : "±"}{Math.abs(r.delta)} pts · {ASSETS[r.asset]} {fmt(r.entry)} → {fmt(r.exit)}
+      {r.delta === 0 && (r.outcome === 2 || r.outcome === 4) && <small> (points never go below 0)</small>}
     </div>
   );
 }
