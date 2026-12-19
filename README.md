@@ -28,6 +28,20 @@ Theme: *Play the Market: Entertainment Finance* (MagicBlock Solana Blitz v11).
 Scoring: win = 100 × multiplier + 20 × current streak (cap 10). Miss = −25 × multiplier (floored at 0).
 Flat = push. A round settled more than 15 s after expiry counts as a miss, so waiting never helps a losing call.
 
+## Screenshots
+
+**VRF-drawn market pack & live leaderboard**
+
+![Market pack cards and leaderboard](docs/screenshots/pack-cards.png)
+
+**Live 60-second round streaming Pyth Lazer prices on the Ephemeral Rollup**
+
+![Live round with sparkline](docs/screenshots/live-round.png)
+
+**Auto-settlement and base-layer commit**
+
+![Settled round and updated leaderboard](docs/screenshots/settled-leaderboard.png)
+
 ## Architecture
 
 ```
