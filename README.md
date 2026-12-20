@@ -2,6 +2,8 @@
 
 Live demo (devnet): https://lisaaai200.github.io/tape-rush/
 
+Demo video (2 min, live devnet gameplay): [tape-rush-demo.mp4](https://github.com/lisaaai200/tape-rush/releases/download/v1.0-blitz/tape-rush-demo.mp4)
+
 A points-only trading arcade on Solana devnet. Rip open a **market pack**, get three cards
 (asset, timeframe, multiplier rarity) drawn with **MagicBlock VRF**, then call each card UP or DOWN
 against a live price. Every round runs inside a **MagicBlock Ephemeral Rollup**: gasless,
